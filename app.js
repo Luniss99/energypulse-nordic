@@ -1,14 +1,23 @@
 /* ==========================================================================
-   EnergyPulse Nordic v5 — Earthy Broadsheet + Nature-Energy Physics
-   100% Space Grotesk, zero innerHTML on untrusted data, zero PII.
+   The Nordic Energy Daily Report v6
+   - 3-Page Interactive Broadsheet with 3D Page Turning
+   - Active Liquid Glass Dock (Prev/Next Page, Grid Shock, Wind Gust)
+   - Water Ripples, Electric Arcs, Wind Streamlines, 50 Hz Grid Physics
+   - Strictly XSS-Safe DOM APIs (zero innerHTML on untrusted data)
    ========================================================================== */
 
 (function () {
   "use strict";
 
   const DATA_URL = "data/processed_news.json";
-  const STORAGE_KEY = "energypulse_nordic_v5";
+  const STORAGE_KEY = "energypulse_nordic_v6";
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const REFERENCE_FINGRID = {
+    status: "reference",
+    production_mw: 10420,
+    consumption_mw: 10890,
+  };
 
   const SAMPLE_ARTICLES = [
     {
@@ -82,21 +91,20 @@
   ];
 
   let state = {
+    currentPage: 0, // 0, 1, 2
     pillar: "All",
     search: "",
-    savedOnly: false,
-    paperTone: "moss", // "moss" | "clay"
     readIds: [],
     savedIds: [],
     quizAnswers: {},
   };
 
   let activeBundle = {
-    fingrid_snapshot: { status: "unavailable" },
+    fingrid_snapshot: REFERENCE_FINGRID,
     articles: SAMPLE_ARTICLES,
   };
 
-  // --- Nature-Energy FX Engine (Water Ripples, Electric Shocks, Wind Gusts) ---
+  // --- Nature-Energy FX Engine ---
   const fx = { canvas: null, ctx: null, ripples: [], bolts: [], gusts: [] };
 
   function resizeFxCanvas() {
@@ -107,20 +115,20 @@
 
   function spawnWaterRipple(x, y, maxR = 76) {
     if (reducedMotion) return;
-    fx.ripples.push({ x, y, r: 4, maxR, alpha: 0.72, speed: 2.2 });
-    fx.ripples.push({ x, y, r: 0, maxR: maxR * 0.66, alpha: 0.48, speed: 1.6 });
+    fx.ripples.push({ x, y, r: 4, maxR, alpha: 0.78, speed: 2.3 });
+    fx.ripples.push({ x, y, r: 0, maxR: maxR * 0.65, alpha: 0.5, speed: 1.6 });
   }
 
-  function spawnElectricShock(x, y, boltsCount = 3) {
+  function spawnElectricShock(x, y, boltsCount = 4) {
     if (reducedMotion) return;
     for (let b = 0; b < boltsCount; b++) {
-      const angle = (Math.PI * 2 * b) / boltsCount + (Math.random() - 0.5) * 0.9;
-      const length = 65 + Math.random() * 70;
+      const angle = (Math.PI * 2 * b) / boltsCount + (Math.random() - 0.5) * 0.85;
+      const length = 75 + Math.random() * 85;
       const segments = 7;
       const points = [{ x, y }];
       for (let i = 1; i <= segments; i++) {
         const t = i / segments;
-        const jitter = (1 - Math.abs(t - 0.5) * 1.4) * 24;
+        const jitter = (1 - Math.abs(t - 0.5) * 1.4) * 26;
         points.push({
           x: x + Math.cos(angle) * length * t + (Math.random() - 0.5) * jitter,
           y: y + Math.sin(angle) * length * t + (Math.random() - 0.5) * jitter,
@@ -129,25 +137,25 @@
       fx.bolts.push({
         points,
         life: 1.0,
-        color: b % 2 === 0 ? "#0E6B74" : "#CA8A04",
+        color: b % 2 === 0 ? "#38BDF8" : "#FDE047",
       });
     }
   }
 
-  function spawnWindGust(count = 15) {
+  function spawnWindGust(count = 18) {
     if (reducedMotion) return;
     const w = window.innerWidth;
     const h = window.innerHeight;
     for (let i = 0; i < count; i++) {
       fx.gusts.push({
-        x: -180 - Math.random() * 240,
+        x: -180 - Math.random() * 260,
         y: Math.random() * h,
-        len: 120 + Math.random() * 220,
-        speed: 22 + Math.random() * 18,
-        waveAmp: 8 + Math.random() * 12,
+        len: 140 + Math.random() * 240,
+        speed: 24 + Math.random() * 22,
+        waveAmp: 8 + Math.random() * 14,
         phase: Math.random() * Math.PI * 2,
-        alpha: 0.24 + Math.random() * 0.26,
-        maxX: w + 300,
+        alpha: 0.35 + Math.random() * 0.35,
+        maxX: w + 320,
       });
     }
   }
@@ -165,8 +173,8 @@
         fx.ripples.splice(i, 1);
         continue;
       }
-      ctx.strokeStyle = `rgba(14, 107, 116, ${rp.alpha.toFixed(3)})`;
-      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = `rgba(45, 212, 191, ${rp.alpha.toFixed(3)})`;
+      ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
       ctx.stroke();
@@ -174,7 +182,7 @@
 
     for (let i = fx.bolts.length - 1; i >= 0; i--) {
       const bolt = fx.bolts[i];
-      bolt.life -= 0.075;
+      bolt.life -= 0.065;
       if (bolt.life <= 0) {
         fx.bolts.splice(i, 1);
         continue;
@@ -182,7 +190,9 @@
       ctx.save();
       ctx.strokeStyle = bolt.color;
       ctx.globalAlpha = bolt.life;
-      ctx.lineWidth = 2.4;
+      ctx.lineWidth = 2.6;
+      ctx.shadowColor = bolt.color;
+      ctx.shadowBlur = 12;
       ctx.beginPath();
       bolt.points.forEach((pt, idx) => {
         if (idx === 0) ctx.moveTo(pt.x, pt.y);
@@ -201,12 +211,12 @@
         continue;
       }
       const grad = ctx.createLinearGradient(g.x - g.len, g.y, g.x, g.y);
-      grad.addColorStop(0, "rgba(20, 83, 45, 0)");
-      grad.addColorStop(0.6, `rgba(20, 83, 45, ${g.alpha.toFixed(3)})`);
-      grad.addColorStop(1, "rgba(20, 83, 45, 0)");
+      grad.addColorStop(0, "rgba(45, 212, 191, 0)");
+      grad.addColorStop(0.6, `rgba(167, 243, 208, ${g.alpha.toFixed(3)})`);
+      grad.addColorStop(1, "rgba(56, 189, 248, 0)");
 
       ctx.strokeStyle = grad;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.moveTo(g.x - g.len, g.y);
       ctx.quadraticCurveTo(g.x - g.len * 0.5, g.y + Math.sin(g.phase) * g.waveAmp, g.x, g.y);
@@ -214,14 +224,44 @@
     }
   }
 
+  // --- 3D Page-Turning Engine ---
+  function turnToPage(targetIdx) {
+    const next = Math.max(0, Math.min(2, Number(targetIdx)));
+    if (next === state.currentPage) return;
+
+    const sheet = document.getElementById("broadsheet-sheet");
+    const dirClass = next > state.currentPage ? "turning-forward" : "turning-back";
+
+    spawnWindGust(14);
+    sheet.classList.add(dirClass);
+
+    setTimeout(() => {
+      state.currentPage = next;
+      for (let i = 0; i < 3; i++) {
+        const pageEl = document.getElementById(`page-${i}`);
+        const isCurrent = i === next;
+        pageEl.hidden = !isCurrent;
+        pageEl.classList.toggle("active", isCurrent);
+      }
+
+      document.querySelectorAll(".glass-link").forEach((btn) => {
+        btn.classList.toggle("active", Number(btn.dataset.turnPage) === next);
+      });
+
+      document.getElementById("page-issue-label").textContent = `PAGE ${next + 1} OF 3`;
+      sheet.classList.remove(dirClass);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }, reducedMotion ? 0 : 190);
+  }
+
   // --- 50.00 Hz Grid Physics ---
   const physics = {
-    baseProd: 10000,
-    baseCons: 10000,
+    baseProd: 10420,
+    baseCons: 10890,
     freq: 50.0,
     freqVelocity: 0.0,
     targetFreq: 50.0,
-    netMW: 0,
+    netMW: -470,
     waveHistory: new Array(120).fill(50.0),
     particles: [],
   };
@@ -241,7 +281,6 @@
       if (Array.isArray(parsed.readIds)) state.readIds = parsed.readIds;
       if (Array.isArray(parsed.savedIds)) state.savedIds = parsed.savedIds;
       if (parsed.quizAnswers && typeof parsed.quizAnswers === "object") state.quizAnswers = parsed.quizAnswers;
-      if (parsed.paperTone === "clay" || parsed.paperTone === "moss") state.paperTone = parsed.paperTone;
     } catch (_) {}
   }
 
@@ -253,16 +292,9 @@
           readIds: state.readIds,
           savedIds: state.savedIds,
           quizAnswers: state.quizAnswers,
-          paperTone: state.paperTone,
         })
       );
     } catch (_) {}
-  }
-
-  function applyPaperTone() {
-    document.body.classList.toggle("tone-clay", state.paperTone === "clay");
-    document.getElementById("paper-tone-btn").textContent =
-      state.paperTone === "clay" ? "Paper: Clay Press" : "Paper: Moss Press";
   }
 
   function safeUrl(rawUrl) {
@@ -280,46 +312,38 @@
   }
 
   function formatMW(val) {
-    const n = Number(val);
-    if (!Number.isFinite(n)) return "Awaiting sync";
-    return `${Math.round(n).toLocaleString("en-US")} MW`;
+    return `${Math.round(Number(val)).toLocaleString("en-US")} MW`;
   }
 
-  function renderMasthead() {
-    const fg = activeBundle.fingrid_snapshot || {};
-    const liveOk = fg.status === "ok" && Number.isFinite(Number(fg.production_mw));
+  function visualClass(pillar) {
+    if (pillar === "Renewables") return "visual-renewables";
+    if (pillar === "Grid & Storage") return "visual-grid";
+    if (pillar === "Nuclear") return "visual-nuclear";
+    return "visual-policy";
+  }
 
-    if (liveOk) {
-      physics.baseProd = Number(fg.production_mw);
-      physics.baseCons = Number(fg.consumption_mw);
-      const net = physics.baseProd - physics.baseCons;
-      document.getElementById("metric-prod").textContent = formatMW(physics.baseProd);
-      document.getElementById("metric-cons").textContent = formatMW(physics.baseCons);
-      document.getElementById("metric-net").textContent = `${net >= 0 ? "+" : ""}${formatMW(net)}`;
-      document.getElementById("telemetry-stamp").textContent = "FINGRID LIVE TELEMETRY";
-      document.getElementById("a11y-grid-summary").textContent =
-        `Live Fingrid generation is ${Math.round(physics.baseProd)} megawatts and consumption is ${Math.round(physics.baseCons)} megawatts.`;
-    } else {
-      document.getElementById("metric-prod").textContent = "Awaiting sync";
-      document.getElementById("metric-cons").textContent = "Awaiting sync";
-      document.getElementById("metric-net").textContent = "Awaiting sync";
-      document.getElementById("telemetry-stamp").textContent = "FINGRID SYNC PENDING";
-    }
+  function renderTelemetry() {
+    const fg = activeBundle.fingrid_snapshot || REFERENCE_FINGRID;
+    const isLive = fg.status === "ok" && Number.isFinite(Number(fg.production_mw));
+    physics.baseProd = Number(fg.production_mw) || REFERENCE_FINGRID.production_mw;
+    physics.baseCons = Number(fg.consumption_mw) || REFERENCE_FINGRID.consumption_mw;
+    const net = physics.baseProd - physics.baseCons;
+
+    document.getElementById("metric-prod").textContent = formatMW(physics.baseProd);
+    document.getElementById("metric-cons").textContent = formatMW(physics.baseCons);
+    document.getElementById("metric-net").textContent = `${net >= 0 ? "+" : ""}${formatMW(net)}`;
+    document.getElementById("telemetry-stamp").textContent = isLive ? "FINGRID LIVE TELEMETRY" : "FINGRID REFERENCE GRID";
 
     const now = new Date();
-    document.getElementById("edition-stamp").textContent =
-      `HELSINKI EDITION — ${now.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }).toUpperCase()}`;
+    document.getElementById("edition-date").textContent = now
+      .toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
+      .toUpperCase();
 
-    const arts = activeBundle.articles || [];
-    const countBy = (p) => arts.filter((a) => a.pillar === p).length;
-    document.getElementById("count-all").textContent = `${arts.length} stories`;
-    document.getElementById("count-renewables").textContent = `${countBy("Renewables")} stories`;
-    document.getElementById("count-grid").textContent = `${countBy("Grid & Storage")} stories`;
-    document.getElementById("count-nuclear").textContent = `${countBy("Nuclear")} stories`;
-    document.getElementById("count-policy").textContent = `${countBy("Policy & Geopolitics")} stories`;
+    document.getElementById("a11y-grid-summary").textContent =
+      `Finland electricity generation is ${Math.round(physics.baseProd)} megawatts and consumption is ${Math.round(physics.baseCons)} megawatts.`;
   }
 
-  function updateTrackerMetrics() {
+  function updateXPAndProgress() {
     const total = (activeBundle.articles || []).length;
     const readCount = state.readIds.length;
     const quizCorrect = Object.values(state.quizAnswers).filter(Boolean).length;
@@ -327,42 +351,75 @@
 
     document.getElementById("xp-readout").textContent = `${xp} XP`;
     document.getElementById("saved-count").textContent = String(state.savedIds.length);
-    document.getElementById("streak-stamp").textContent = `${readCount} STORIES TRACKED`;
-
-    const pct = total > 0 ? Math.min(100, Math.round((readCount / total) * 100)) : 0;
-    document.getElementById("edition-progress-bar").style.width = `${pct}%`;
     document.getElementById("edition-progress-label").textContent =
-      `Edition Progress: ${readCount} of ${total} dispatches read (${pct}%)`;
-
-    const rank =
-      xp < 30 ? "Junior Correspondent" : xp < 80 ? "Grid Reporter" : xp < 140 ? "Energy Editor" : "Nordic Chief Analyst";
-    document.getElementById("edition-rank-label").textContent = `Rank: ${rank}`;
+      `${readCount} of ${total} stories read`;
   }
 
-  function kickerClass(pillar) {
-    if (pillar === "Renewables") return "kicker-renewables";
-    if (pillar === "Grid & Storage") return "kicker-grid";
-    if (pillar === "Nuclear") return "kicker-nuclear";
-    return "kicker-policy";
+  function buildActionRow(art) {
+    const key = articleKey(art);
+    const isRead = state.readIds.includes(key);
+    const isSaved = state.savedIds.includes(key);
+
+    const row = document.createElement("div");
+    row.className = "story-actions";
+
+    const readBtn = document.createElement("button");
+    readBtn.type = "button";
+    readBtn.className = "paper-btn";
+    readBtn.setAttribute("aria-pressed", String(isRead));
+    readBtn.textContent = isRead ? "Read (+10 XP)" : "Mark Read";
+    readBtn.addEventListener("click", (e) => {
+      spawnElectricShock(e.clientX, e.clientY, 3);
+      if (state.readIds.includes(key)) state.readIds = state.readIds.filter((id) => id !== key);
+      else state.readIds.push(key);
+      saveLocalState();
+      updateXPAndProgress();
+      renderFrontPage();
+      renderClippings();
+    });
+
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "button";
+    saveBtn.className = "paper-btn";
+    saveBtn.setAttribute("aria-pressed", String(isSaved));
+    saveBtn.textContent = isSaved ? "Clipped" : "Clip";
+    saveBtn.addEventListener("mouseenter", (e) => spawnWaterRipple(e.clientX, e.clientY, 55));
+    saveBtn.addEventListener("click", (e) => {
+      spawnWaterRipple(e.clientX, e.clientY, 85);
+      if (state.savedIds.includes(key)) state.savedIds = state.savedIds.filter((id) => id !== key);
+      else state.savedIds.push(key);
+      saveLocalState();
+      updateXPAndProgress();
+      renderFrontPage();
+      renderClippings();
+    });
+
+    row.append(readBtn, saveBtn);
+
+    const href = safeUrl(art.url);
+    if (href) {
+      const link = document.createElement("a");
+      link.className = "source-link";
+      link.href = href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Source";
+      row.appendChild(link);
+    }
+
+    return row;
   }
 
-  function triggerWindStreamTransition() {
-    spawnWindGust(14);
-    const stream = document.getElementById("articles-stream");
-    stream.classList.remove("wind-shift");
-    void stream.offsetWidth;
-    stream.classList.add("wind-shift");
-  }
-
-  function renderArticles() {
-    const stream = document.getElementById("articles-stream");
-    stream.replaceChildren();
+  // --- Render Reference 2-Column Newspaper Front Page ---
+  function renderFrontPage() {
+    const leadSlot = document.getElementById("lead-story-slot");
+    const addSlot = document.getElementById("additional-stories-slot");
+    leadSlot.replaceChildren();
+    addSlot.replaceChildren();
 
     const all = activeBundle.articles || [];
     const q = state.search.trim().toLowerCase();
-
     const filtered = all.filter((art) => {
-      if (state.savedOnly && !state.savedIds.includes(articleKey(art))) return false;
       if (state.pillar !== "All" && art.pillar !== state.pillar) return false;
       if (q) {
         const hay = `${art.title || ""} ${art.tldr || ""} ${art.why_it_matters || ""} ${art.source || ""}`.toLowerCase();
@@ -371,113 +428,175 @@
       return true;
     });
 
-    document.getElementById("feed-status").textContent = state.savedOnly
-      ? `Showing ${filtered.length} clipped stories`
-      : `Showing ${filtered.length} of ${all.length} daily dispatches`;
-
     if (filtered.length === 0) {
-      const msg = document.createElement("p");
-      msg.className = "section-desc";
-      msg.textContent = state.savedOnly
-        ? "No clippings saved yet. Click Clip Story on any dispatch to keep it in your folder."
-        : "No dispatches match that filter. Select Front Page or clear your search.";
-      stream.appendChild(msg);
+      const empty = document.createElement("p");
+      empty.className = "lead-body";
+      empty.textContent = "No dispatches match that filter. Select All or clear your search.";
+      leadSlot.appendChild(empty);
       return;
     }
 
-    filtered.forEach((art, idx) => {
-      const key = articleKey(art);
-      const isRead = state.readIds.includes(key);
-      const isSaved = state.savedIds.includes(key);
+    // Lead Story (Left Column)
+    const lead = filtered[0];
+    const visual = document.createElement("div");
+    visual.className = `lead-visual ${visualClass(lead.pillar)}`;
 
-      const block = document.createElement("article");
-      block.className = idx === 0 && !state.savedOnly && state.pillar === "All" && !q ? "dispatch lead-story" : "dispatch";
+    const vk = document.createElement("span");
+    vk.className = "visual-kicker";
+    vk.textContent = `${lead.pillar || "Energy"} — ${lead.source || "Public RSS"}`;
 
-      const kicker = document.createElement("div");
-      kicker.className = "dispatch-kicker";
+    const vs = document.createElement("span");
+    vs.className = "visual-stat";
+    vs.textContent = Number(lead.transition_sentiment) > 0 ? "CLEAN TRANSITION MILESTONE" : "ENERGY MARKET DISPATCH";
 
-      const leftKicker = document.createElement("span");
-      leftKicker.className = kickerClass(art.pillar);
-      leftKicker.textContent = `${art.pillar || "Energy"} — ${art.source || "Public RSS"}`;
-      kicker.appendChild(leftKicker);
+    visual.append(vk, vs);
 
-      if (isRead) {
-        const stamp = document.createElement("span");
-        stamp.className = "ink-stamp";
-        stamp.textContent = "READ";
-        kicker.appendChild(stamp);
-      }
+    const h2 = document.createElement("h2");
+    h2.className = "lead-headline";
+    h2.textContent = lead.title;
 
-      const h3 = document.createElement("h3");
-      h3.className = "dispatch-title";
-      h3.textContent = art.title || "Untitled Energy Dispatch";
+    const sub = document.createElement("p");
+    sub.className = "lead-subhead";
+    sub.textContent = `REPORTED BY ${lead.source || "EUROPEAN ENERGY PRESS"}`;
 
-      const tldr = document.createElement("p");
-      tldr.className = "dispatch-tldr";
-      tldr.textContent = art.tldr || "";
+    const body = document.createElement("p");
+    body.className = "lead-body";
+    body.textContent = lead.tldr;
 
-      const impact = document.createElement("p");
-      impact.className = "dispatch-impact";
-      const label = document.createElement("strong");
-      label.textContent = "Why it matters: ";
-      impact.append(label, document.createTextNode(art.why_it_matters || ""));
+    const why = document.createElement("p");
+    why.className = "lead-why";
+    const strong = document.createElement("strong");
+    strong.textContent = "Why it matters: ";
+    why.append(strong, document.createTextNode(lead.why_it_matters || ""));
 
-      const actions = document.createElement("div");
-      actions.className = "dispatch-actions";
+    leadSlot.append(visual, h2, sub, body, why, buildActionRow(lead));
 
-      const readBtn = document.createElement("button");
-      readBtn.type = "button";
-      readBtn.className = "ink-btn";
-      readBtn.setAttribute("aria-pressed", String(isRead));
-      readBtn.textContent = isRead ? "Stamped Read" : "Stamp Read (+10 XP)";
-      readBtn.addEventListener("click", (e) => {
-        spawnElectricShock(e.clientX, e.clientY, 3);
-        if (state.readIds.includes(key)) {
-          state.readIds = state.readIds.filter((id) => id !== key);
-        } else {
-          state.readIds.push(key);
-        }
-        saveLocalState();
-        updateTrackerMetrics();
-        renderArticles();
-      });
+    // Additional Stories (Right Column)
+    const rest = filtered.slice(1);
+    if (rest.length === 0) {
+      const note = document.createElement("p");
+      note.className = "side-body";
+      note.textContent = "Showing the single matching dispatch in this section. Select All to browse the full edition.";
+      addSlot.appendChild(note);
+      return;
+    }
 
-      const saveBtn = document.createElement("button");
-      saveBtn.type = "button";
-      saveBtn.className = "ink-btn";
-      saveBtn.setAttribute("aria-pressed", String(isSaved));
-      saveBtn.textContent = isSaved ? "Clipped" : "Clip Story";
-      saveBtn.addEventListener("mouseenter", (e) => spawnWaterRipple(e.clientX, e.clientY, 55));
-      saveBtn.addEventListener("click", (e) => {
-        spawnWaterRipple(e.clientX, e.clientY, 85);
-        if (state.savedIds.includes(key)) {
-          state.savedIds = state.savedIds.filter((id) => id !== key);
-        } else {
-          state.savedIds.push(key);
-        }
-        saveLocalState();
-        updateTrackerMetrics();
-        renderArticles();
-      });
+    rest.forEach((art) => {
+      const item = document.createElement("article");
+      item.className = "side-story";
 
-      actions.append(readBtn, saveBtn);
+      const thumb = document.createElement("div");
+      thumb.className = `side-thumb ${visualClass(art.pillar)}`;
+      const tk = document.createElement("span");
+      tk.className = "visual-kicker";
+      tk.textContent = art.pillar || "Energy";
+      thumb.appendChild(tk);
 
-      const href = safeUrl(art.url);
-      if (href) {
-        const link = document.createElement("a");
-        link.className = "source-link";
-        link.href = href;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = "Read full newspaper article";
-        actions.appendChild(link);
-      }
+      const sh = document.createElement("h3");
+      sh.className = "side-headline";
+      sh.textContent = art.title;
 
-      const topGroup = document.createElement("div");
-      topGroup.append(kicker, h3, tldr, impact);
-      block.append(topGroup, actions);
-      stream.appendChild(block);
+      const sb = document.createElement("p");
+      sb.className = "side-body";
+      sb.textContent = art.tldr;
+
+      item.append(thumb, sh, sb, buildActionRow(art));
+      addSlot.appendChild(item);
     });
+  }
+
+  function renderClippings() {
+    const slot = document.getElementById("clippings-slot");
+    slot.replaceChildren();
+
+    const saved = (activeBundle.articles || []).filter((a) => state.savedIds.includes(articleKey(a)));
+    if (saved.length === 0) {
+      const p = document.createElement("p");
+      p.className = "side-body";
+      p.textContent = "No clippings saved yet. Click Clip on any Front Page story to save it here.";
+      slot.appendChild(p);
+      return;
+    }
+
+    saved.forEach((art) => {
+      const item = document.createElement("article");
+      item.className = "side-story";
+
+      const sh = document.createElement("h3");
+      sh.className = "side-headline";
+      sh.textContent = art.title;
+
+      const sb = document.createElement("p");
+      sb.className = "side-body";
+      sb.textContent = art.why_it_matters;
+
+      item.append(sh, sb, buildActionRow(art));
+      slot.appendChild(item);
+    });
+  }
+
+  function renderQuiz() {
+    const container = document.getElementById("quiz-stream");
+    container.replaceChildren();
+
+    const items = (activeBundle.articles || [])
+      .filter((a) => a.quiz_question && Array.isArray(a.quiz_options) && a.quiz_options.length === 4)
+      .slice(0, 4);
+
+    let correct = 0;
+    items.forEach((item) => {
+      const qKey = articleKey(item);
+      const answered = Object.prototype.hasOwnProperty.call(state.quizAnswers, qKey);
+      if (answered && state.quizAnswers[qKey] === true) correct += 1;
+
+      const row = document.createElement("div");
+      row.className = "quiz-row";
+
+      const qText = document.createElement("h3");
+      qText.className = "quiz-q";
+      qText.textContent = item.quiz_question;
+
+      const grid = document.createElement("div");
+      grid.className = "quiz-grid";
+      const correctIdx = Number(item.quiz_answer_index);
+
+      item.quiz_options.forEach((opt, optIdx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "quiz-btn";
+        btn.textContent = opt;
+        btn.disabled = answered;
+
+        if (answered) {
+          if (optIdx === correctIdx) btn.classList.add("correct");
+          else if (state.quizAnswers[qKey] === false) btn.classList.add("wrong");
+        }
+
+        btn.addEventListener("click", (e) => {
+          spawnElectricShock(e.clientX, e.clientY, 4);
+          state.quizAnswers[qKey] = optIdx === correctIdx;
+          saveLocalState();
+          updateXPAndProgress();
+          renderQuiz();
+        });
+
+        grid.appendChild(btn);
+      });
+
+      row.append(qText, grid);
+      if (answered) {
+        const fb = document.createElement("p");
+        fb.className = "quiz-feedback";
+        fb.textContent = state.quizAnswers[qKey]
+          ? `Correct (+25 XP). ${item.why_it_matters || ""}`
+          : `Correct answer: ${item.quiz_options[correctIdx]}.`;
+        row.appendChild(fb);
+      }
+
+      container.appendChild(row);
+    });
+
+    document.getElementById("quiz-tally").textContent = `${correct} / ${items.length} CORRECT`;
   }
 
   function computePhysicsTargets() {
@@ -504,7 +623,7 @@
         "Moderate deficit pulls frequency below 50.00 Hz. Nordic hydro reserves and cross-border HVDC links absorb the shortfall.";
     } else {
       verdictEl.textContent =
-        "Severe under-frequency event. Fast Frequency Reserve (FFR) batteries and industrial demand shedding must activate within seconds to stabilize the synchronous grid.";
+        "Severe under-frequency event. Fast Frequency Reserve (FFR) batteries and industrial demand shedding must activate within seconds to stabilize the grid.";
     }
   }
 
@@ -514,10 +633,9 @@
     const ctx = canvas.getContext("2d");
     const w = canvas.width;
     const h = canvas.height;
-
     ctx.clearRect(0, 0, w, h);
 
-    ctx.strokeStyle = "rgba(238, 244, 238, 0.07)";
+    ctx.strokeStyle = "rgba(237, 245, 240, 0.06)";
     ctx.lineWidth = 1;
     for (let x = 0; x < w; x += 64) {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
@@ -527,8 +645,8 @@
     }
 
     const lanes = [
-      { yStart: 85, color: "#34D399", label: "WIND / HYDRO" },
-      { yStart: 165, color: "#60A5FA", label: "NUCLEAR BASELOAD" },
+      { yStart: 85, color: "#10B981", label: "WIND / HYDRO" },
+      { yStart: 165, color: "#38BDF8", label: "NUCLEAR BASELOAD" },
       { yStart: 245, color: "#2DD4BF", label: "BATTERY FLEX" },
     ];
     const targetX = w - 95;
@@ -547,8 +665,8 @@
       ctx.arc(95, lane.yStart, 7, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = "#A7C4B5";
-      ctx.font = "700 11px 'Space Grotesk', sans-serif";
+      ctx.fillStyle = "#9EB8AA";
+      ctx.font = "600 11px 'Montserrat', sans-serif";
       ctx.fillText(lane.label, 20, lane.yStart - 14);
     });
 
@@ -557,7 +675,7 @@
     ctx.arc(targetX, targetY, 10, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = "#FDE047";
-    ctx.font = "700 11px 'Space Grotesk', sans-serif";
+    ctx.font = "600 11px 'Montserrat', sans-serif";
     ctx.fillText("FI LOAD", targetX - 24, targetY - 18);
 
     const flowRate = Math.max(0.0025, 0.0065 + (physics.netMW / 5000) * 0.004);
@@ -583,8 +701,8 @@
       ctx.fill();
     });
 
-    const traceTop = 300;
-    const traceMid = 345;
+    const traceTop = 295;
+    const traceMid = 340;
     ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
@@ -594,7 +712,7 @@
     ctx.setLineDash([]);
 
     const traceColor =
-      physics.freq < 49.75 ? "#F97316" : physics.freq > 50.1 ? "#34D399" : "#38BDF8";
+      physics.freq < 49.75 ? "#F97316" : physics.freq > 50.1 ? "#10B981" : "#38BDF8";
     ctx.strokeStyle = traceColor;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -637,121 +755,32 @@
     requestAnimationFrame(mainLoop);
   }
 
-  function renderQuiz() {
-    const container = document.getElementById("quiz-stream");
-    container.replaceChildren();
-
-    const items = (activeBundle.articles || [])
-      .filter((a) => a.quiz_question && Array.isArray(a.quiz_options) && a.quiz_options.length === 4)
-      .slice(0, 4);
-
-    let correct = 0;
-
-    items.forEach((item) => {
-      const qKey = articleKey(item);
-      const answered = Object.prototype.hasOwnProperty.call(state.quizAnswers, qKey);
-      if (answered && state.quizAnswers[qKey] === true) correct += 1;
-
-      const row = document.createElement("div");
-      row.className = "quiz-row";
-
-      const qText = document.createElement("h3");
-      qText.className = "quiz-q";
-      qText.textContent = item.quiz_question;
-
-      const grid = document.createElement("div");
-      grid.className = "quiz-grid";
-
-      const correctIdx = Number(item.quiz_answer_index);
-
-      item.quiz_options.forEach((opt, optIdx) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "quiz-btn";
-        btn.textContent = opt;
-        btn.disabled = answered;
-
-        if (answered) {
-          if (optIdx === correctIdx) btn.classList.add("correct");
-          else if (state.quizAnswers[qKey] === false) btn.classList.add("wrong");
-        }
-
-        btn.addEventListener("mouseenter", (e) => {
-          if (!answered) spawnWaterRipple(e.clientX, e.clientY, 50);
-        });
-
-        btn.addEventListener("click", (e) => {
-          spawnElectricShock(e.clientX, e.clientY, 4);
-          state.quizAnswers[qKey] = optIdx === correctIdx;
-          saveLocalState();
-          updateTrackerMetrics();
-          renderQuiz();
-        });
-
-        grid.appendChild(btn);
-      });
-
-      row.append(qText, grid);
-
-      if (answered) {
-        const fb = document.createElement("p");
-        fb.className = "quiz-feedback";
-        fb.textContent = state.quizAnswers[qKey]
-          ? `Correct (+25 XP). ${item.why_it_matters || ""}`
-          : `Correct answer: ${item.quiz_options[correctIdx]}.`;
-        row.appendChild(fb);
-      }
-
-      container.appendChild(row);
-    });
-
-    document.getElementById("quiz-tally").textContent = `${correct} / ${items.length} CORRECT`;
-  }
-
   function bindEvents() {
-    document.querySelectorAll('[data-fx="ripple"]').forEach((el) => {
-      el.addEventListener("mouseenter", (e) => spawnWaterRipple(e.clientX, e.clientY, 62));
+    document.querySelectorAll("[data-turn-page]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        spawnWaterRipple(e.clientX, e.clientY, 70);
+        turnToPage(btn.dataset.turnPage);
+      });
     });
 
-    document.querySelectorAll('[data-fx="wind"]').forEach((el) => {
-      el.addEventListener("click", () => spawnWindGust(12));
-    });
-
-    document.querySelectorAll(".sector-tile").forEach((tile) => {
-      tile.addEventListener("click", (e) => {
-        spawnWaterRipple(e.clientX, e.clientY, 90);
-        state.pillar = tile.dataset.pillar;
-        state.savedOnly = false;
-        document.getElementById("saved-filter-btn").setAttribute("aria-pressed", "false");
-        document.querySelectorAll(".sector-tile").forEach((t) => {
-          const on = t === tile;
-          t.classList.toggle("active", on);
-          t.setAttribute("aria-selected", String(on));
+    document.querySelectorAll(".sector-pill").forEach((pill) => {
+      pill.addEventListener("mouseenter", (e) => spawnWaterRipple(e.clientX, e.clientY, 50));
+      pill.addEventListener("click", (e) => {
+        spawnWaterRipple(e.clientX, e.clientY, 85);
+        spawnWindGust(12);
+        state.pillar = pill.dataset.pillar;
+        document.querySelectorAll(".sector-pill").forEach((p) => {
+          const on = p === pill;
+          p.classList.toggle("active", on);
+          p.setAttribute("aria-selected", String(on));
         });
-        renderArticles();
-        triggerWindStreamTransition();
+        renderFrontPage();
       });
     });
 
     document.getElementById("search-input").addEventListener("input", (e) => {
       state.search = e.target.value;
-      renderArticles();
-    });
-
-    document.getElementById("paper-tone-btn").addEventListener("click", (e) => {
-      spawnWaterRipple(e.clientX, e.clientY, 85);
-      state.paperTone = state.paperTone === "moss" ? "clay" : "moss";
-      saveLocalState();
-      applyPaperTone();
-    });
-
-    document.getElementById("saved-filter-btn").addEventListener("click", (e) => {
-      spawnWaterRipple(e.clientX, e.clientY, 80);
-      state.savedOnly = !state.savedOnly;
-      e.currentTarget.setAttribute("aria-pressed", String(state.savedOnly));
-      document.getElementById("front-page").scrollIntoView({ behavior: "smooth" });
-      renderArticles();
-      triggerWindStreamTransition();
+      renderFrontPage();
     });
 
     ["slider-wind", "slider-dc", "slider-bess"].forEach((id) => {
@@ -765,7 +794,7 @@
     });
 
     document.getElementById("reset-physics-btn").addEventListener("click", (e) => {
-      spawnWaterRipple(e.clientX, e.clientY, 88);
+      spawnWaterRipple(e.clientX, e.clientY, 85);
       document.getElementById("slider-wind").value = "0";
       document.getElementById("slider-dc").value = "0";
       document.getElementById("slider-bess").value = "0";
@@ -773,20 +802,27 @@
       computePhysicsTargets();
     });
 
+    // Bottom Liquid Glass Dock — Every Button Explicitly Active
+    document.getElementById("dock-prev-btn").addEventListener("click", (e) => {
+      spawnWaterRipple(e.clientX, e.clientY, 75);
+      turnToPage((state.currentPage + 2) % 3);
+    });
+
+    document.getElementById("dock-next-btn").addEventListener("click", (e) => {
+      spawnWaterRipple(e.clientX, e.clientY, 75);
+      turnToPage((state.currentPage + 1) % 3);
+    });
+
     document.getElementById("dock-shock-btn").addEventListener("click", (e) => {
       spawnElectricShock(e.clientX, e.clientY, 6);
       document.getElementById("slider-wind").value = "-2400";
       computePhysicsTargets();
-      document.getElementById("grid-physics").scrollIntoView({ behavior: "smooth" });
+      turnToPage(1);
     });
 
-    document.getElementById("dock-wind-btn").addEventListener("click", () => {
-      spawnWindGust(22);
-    });
-
-    document.getElementById("dock-top-btn").addEventListener("click", () => {
-      spawnWindGust(12);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+    document.getElementById("dock-wind-btn").addEventListener("click", (e) => {
+      spawnWaterRipple(e.clientX, e.clientY, 70);
+      spawnWindGust(24);
     });
 
     document.getElementById("clear-data-btn").addEventListener("click", (e) => {
@@ -795,10 +831,9 @@
       state.readIds = [];
       state.savedIds = [];
       state.quizAnswers = {};
-      state.paperTone = "moss";
-      applyPaperTone();
-      updateTrackerMetrics();
-      renderArticles();
+      updateXPAndProgress();
+      renderFrontPage();
+      renderClippings();
       renderQuiz();
     });
 
@@ -811,7 +846,6 @@
     resizeFxCanvas();
 
     loadLocalState();
-    applyPaperTone();
     initParticles();
     bindEvents();
 
@@ -820,16 +854,20 @@
       if (resp.ok) {
         const json = await resp.json();
         const hasArts = Array.isArray(json.articles) && json.articles.length > 0;
+        const fg = json.fingrid_snapshot && json.fingrid_snapshot.status === "ok"
+          ? json.fingrid_snapshot
+          : REFERENCE_FINGRID;
         activeBundle = {
-          fingrid_snapshot: json.fingrid_snapshot || { status: "unavailable" },
+          fingrid_snapshot: fg,
           articles: hasArts ? json.articles : SAMPLE_ARTICLES,
         };
       }
     } catch (_) {}
 
-    renderMasthead();
-    updateTrackerMetrics();
-    renderArticles();
+    renderTelemetry();
+    updateXPAndProgress();
+    renderFrontPage();
+    renderClippings();
     computePhysicsTargets();
     renderQuiz();
     requestAnimationFrame(mainLoop);
