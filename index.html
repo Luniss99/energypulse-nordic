@@ -9,7 +9,7 @@
   />
   <meta
     name="description"
-    content="The Nordic Energy Gazette — Daily energy newspaper extracted from major publications, paired with live Fingrid telemetry and 50.00 Hz grid physics."
+    content="The Nordic Energy Gazette — Daily energy newspaper extracted from major publications, paired with live Fingrid telemetry, 50.00 Hz grid physics, and daily rarity/crowd/route energy games."
   />
   <title>The Nordic Energy Gazette — EnergyPulse</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -26,32 +26,32 @@
   <!-- Blurred Deep Forest Atmospheric Backdrop -->
   <div class="forest-backdrop" aria-hidden="true"></div>
 
-  <!-- Full-Viewport Physics FX Canvas (Water Ripples, Electric Arcs, Wind Gusts) -->
+  <!-- Full-Viewport Canvas for Water Ripples -->
   <canvas id="fx-canvas" class="fx-overlay" aria-hidden="true"></canvas>
 
   <!-- Floating Liquid Glass Top Navigation -->
   <header class="liquid-glass-nav" role="banner">
     <div class="glass-rim">
-      <button type="button" class="brand-lockup" data-turn-page="0">
+      <button type="button" class="brand-lockup" data-go-page="0">
         <span class="brand-name">EnergyPulse</span>
         <span class="brand-tag">NORDIC</span>
       </button>
 
       <nav class="nav-links" aria-label="Newspaper pages">
-        <button type="button" class="glass-link active" data-turn-page="0">Page 1: Front Page</button>
-        <button type="button" class="glass-link" data-turn-page="1">Page 2: Grid Physics</button>
-        <button type="button" class="glass-link" data-turn-page="2">Page 3: Quiz &amp; Clippings</button>
+        <button type="button" class="glass-link active" data-go-page="0">Page 1: Front Page</button>
+        <button type="button" class="glass-link" data-go-page="1">Page 2: Grid &amp; Games</button>
+        <button type="button" class="glass-link" data-go-page="2">Page 3: Check &amp; Clippings</button>
       </nav>
 
       <div class="xp-badge" id="xp-readout" aria-live="polite">0 XP</div>
     </div>
   </header>
 
-  <!-- 3D Page-Turning Broadsheet Container -->
+  <!-- Newspaper Book Stage -->
   <main id="broadsheet-book" class="book-stage">
     <div id="broadsheet-sheet" class="broadsheet-sheet">
 
-      <!-- Reference Newspaper Top Header (Logo + Publication + Byline) -->
+      <!-- Reference Newspaper Top Header -->
       <div class="paper-top-meta">
         <div class="paper-brand-left">
           <span class="square-logo" aria-hidden="true">EP<br/>FI</span>
@@ -93,11 +93,8 @@
       </div>
       <p class="sr-only" id="a11y-grid-summary" aria-live="polite"></p>
 
-      <!-- =================================================================
-           PAGE 1: FRONT PAGE (Reference Asymmetric 2-Column Newspaper Layout)
-           ================================================================= -->
+      <!-- PAGE 1: FRONT PAGE -->
       <section id="page-0" class="paper-page active" aria-label="Page 1: Front Page">
-        <!-- Sector Filter & Search Bar -->
         <div class="front-controls">
           <div class="sector-tabs" role="tablist" aria-label="Filter by energy sector">
             <button type="button" class="sector-pill active" data-pillar="All" role="tab" aria-selected="true">All</button>
@@ -116,7 +113,6 @@
           />
         </div>
 
-        <!-- Reference Newspaper Two-Column Split: 65% Lead Story | 35% Additional Stories -->
         <div class="newspaper-columns">
           <div class="col-lead" id="lead-story-slot"></div>
           <aside class="col-additional" aria-label="Additional stories">
@@ -127,23 +123,21 @@
 
         <div class="page-footer-nav">
           <span class="progress-text" id="edition-progress-label">0 of 0 stories read</span>
-          <button type="button" class="turn-corner-btn" data-turn-page="1">
-            Turn to Page 2: Grid Physics
+          <button type="button" class="turn-corner-btn" data-go-page="1">
+            Turn to Page 2: Grid &amp; Games
           </button>
         </div>
       </section>
 
-      <!-- =================================================================
-           PAGE 2: LIVE 50.00 Hz NORDIC GRID PHYSICS LAB
-           ================================================================= -->
-      <section id="page-1" class="paper-page" aria-label="Page 2: Grid Physics Lab" hidden>
+      <!-- PAGE 2: 50.00 Hz GRID PHYSICS + KRILLION / FARFLUNG / WONDERHOP ENERGY GAMES -->
+      <section id="page-1" class="paper-page" aria-label="Page 2: Grid Physics and Daily Energy Games" hidden>
         <div class="newspaper-columns">
           <div class="col-lead">
             <h2 class="lead-headline">NORDIC 50.00 HZ GRID INERTIA SIMULATOR</h2>
             <p class="lead-subhead">INTERACTIVE TRANSMISSION CORRIDOR &amp; FREQUENCY OSCILLOSCOPE</p>
 
             <div class="canvas-stage">
-              <canvas id="grid-canvas" width="760" height="390" aria-label="Interactive Nordic power grid particle flow and 50 Hz frequency oscilloscope"></canvas>
+              <canvas id="grid-canvas" width="760" height="360" aria-label="Interactive Nordic power grid particle flow and 50 Hz frequency oscilloscope"></canvas>
               <div class="canvas-hud">
                 <div>
                   <span class="hud-label">FREQUENCY</span>
@@ -161,6 +155,22 @@
             </div>
 
             <p class="lead-body" id="physics-verdict" aria-live="polite"></p>
+
+            <!-- Daily Energy Games Inspired by Krillion, FarFlung & Wonderhop -->
+            <div class="games-deck" aria-label="Daily energy games">
+              <div class="game-mode-bar" role="tablist" aria-label="Choose daily energy game mode">
+                <button type="button" class="game-mode-btn active" data-game="krillion" role="tab" aria-selected="true">
+                  Deep Dive (Krillion)
+                </button>
+                <button type="button" class="game-mode-btn" data-game="farflung" role="tab" aria-selected="false">
+                  Far-Flung Grid (FarFlung)
+                </button>
+                <button type="button" class="game-mode-btn" data-game="wonderhop" role="tab" aria-selected="false">
+                  Crowd Pulse (Wonderhop)
+                </button>
+              </div>
+              <div id="game-stage" class="game-stage"></div>
+            </div>
           </div>
 
           <aside class="col-additional">
@@ -193,7 +203,7 @@
 
               <label class="switch-row">
                 <input type="checkbox" id="toggle-ol3" />
-                <span>Trip Olkiluoto 3 (−1,600 MW)</span>
+                <span>Trip Olkiluoto 3 (-1,600 MW)</span>
               </label>
 
               <button type="button" id="reset-physics-btn" class="paper-btn">Reset to Baseline</button>
@@ -202,14 +212,12 @@
         </div>
 
         <div class="page-footer-nav">
-          <button type="button" class="turn-corner-btn" data-turn-page="0">Back to Page 1: Front Page</button>
-          <button type="button" class="turn-corner-btn" data-turn-page="2">Turn to Page 3: Quiz &amp; Clippings</button>
+          <button type="button" class="turn-corner-btn" data-go-page="0">Back to Page 1: Front Page</button>
+          <button type="button" class="turn-corner-btn" data-go-page="2">Turn to Page 3: Check &amp; Clippings</button>
         </div>
       </section>
 
-      <!-- =================================================================
-           PAGE 3: DAILY ENERGY LITERACY CHECK & SAVED CLIPPINGS
-           ================================================================= -->
+      <!-- PAGE 3: DAILY ENERGY LITERACY CHECK & SAVED CLIPPINGS -->
       <section id="page-2" class="paper-page" aria-label="Page 3: Daily Quiz and Saved Clippings" hidden>
         <div class="newspaper-columns">
           <div class="col-lead">
@@ -235,22 +243,20 @@
         </div>
 
         <div class="page-footer-nav">
-          <button type="button" class="turn-corner-btn" data-turn-page="1">Back to Page 2: Grid Physics</button>
-          <button type="button" class="turn-corner-btn" data-turn-page="0">Return to Front Page</button>
+          <button type="button" class="turn-corner-btn" data-go-page="1">Back to Page 2: Grid &amp; Games</button>
+          <button type="button" class="turn-corner-btn" data-go-page="0">Return to Front Page</button>
         </div>
       </section>
     </div>
   </main>
 
-  <!-- Floating Bottom Liquid Glass Dock (All Buttons Fully Active) -->
-  <div class="floating-glass-dock" role="region" aria-label="Quick newspaper and physics controls">
+  <!-- Floating Bottom Liquid Glass Page Dock -->
+  <div class="floating-glass-dock" role="region" aria-label="Newspaper page navigation">
     <button type="button" id="dock-prev-btn" class="dock-btn">Prev Page</button>
     <span class="dock-divider" aria-hidden="true"></span>
-    <button type="button" id="dock-shock-btn" class="dock-btn dock-shock">Grid Shock</button>
+    <span class="dock-readout" id="dock-page-pill">PAGE 1 / 3</span>
     <span class="dock-divider" aria-hidden="true"></span>
     <span class="dock-readout" id="dock-freq-pill">50.00 Hz</span>
-    <span class="dock-divider" aria-hidden="true"></span>
-    <button type="button" id="dock-wind-btn" class="dock-btn">Wind Gust</button>
     <span class="dock-divider" aria-hidden="true"></span>
     <button type="button" id="dock-next-btn" class="dock-btn">Next Page</button>
   </div>

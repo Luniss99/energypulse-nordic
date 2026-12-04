@@ -1,8 +1,8 @@
 /* ==========================================================================
-   The Nordic Energy Daily Report v6
-   - 3-Page Interactive Broadsheet with 3D Page Turning
-   - Active Liquid Glass Dock (Prev/Next Page, Grid Shock, Wind Gust)
-   - Water Ripples, Electric Arcs, Wind Streamlines, 50 Hz Grid Physics
+   The Nordic Energy Daily Report v8
+   - Reliable 3D Flip-Book Page Turning
+   - Daily Energy Games inspired by Krillion (rare answers),
+     FarFlung (far-flung grid/interconnector picks), and Wonderhop (crowd pulse)
    - Strictly XSS-Safe DOM APIs (zero innerHTML on untrusted data)
    ========================================================================== */
 
@@ -10,7 +10,7 @@
   "use strict";
 
   const DATA_URL = "data/processed_news.json";
-  const STORAGE_KEY = "energypulse_nordic_v6";
+  const STORAGE_KEY = "energypulse_nordic_v8";
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const REFERENCE_FINGRID = {
@@ -90,10 +90,48 @@
     },
   ];
 
+  // Daily Energy Games inspired by Krillion (rarity depth), FarFlung (far-flung grid picks),
+  // and Wonderhop (crowd consensus vs contrarian pick)
+  const ENERGY_GAMES = {
+    krillion: {
+      badge: "KRILLION STYLE · RARITY DEPTH",
+      prompt: "Prompt: Name a valid way to balance a grid when wind surges at 02:00. Rarer technical picks sink deeper.",
+      options: [
+        { label: "Onshore Wind", depth: 8, crowdPct: 48, note: "Obvious pick (48% of players). Only 8m depth—wind itself is the variable source, not the balancer." },
+        { label: "Grid Battery (BESS)", depth: 24, crowdPct: 29, note: "Popular flexibility pick (29%). 24m depth—absorbs surplus power in milliseconds." },
+        { label: "Thermal District Storage", depth: 58, crowdPct: 15, note: "Strong engineering pick (15%). 58m depth—turns cheap night power into hot water tanks." },
+        { label: "Green Hydrogen Electrolysis", depth: 112, crowdPct: 8, note: "Deep cut (8%)! 112m depth—converts surplus renewable power into industrial green H2." },
+      ],
+    },
+    farflung: {
+      badge: "FARFLUNG STYLE · FAR-FLUNG GRID CONNECTIONS",
+      prompt: "Clue: Which grid zone or link fits a cross-border power trade or storage corridor? Far-flung valid picks score higher.",
+      options: [
+        { label: "Sweden SE3 / HVDC Link", depth: 15, crowdPct: 44, note: "Close neighbor (44%). +15 pts—direct Nordic hydro/wind trade corridor with Finland." },
+        { label: "Estlink / Baltic Ring", depth: 35, crowdPct: 26, note: "Regional sea link (26%). +35 pts—connects Finnish generation to Baltic market pricing." },
+        { label: "North Sea Offshore Hub", depth: 75, crowdPct: 19, note: "Far-flung hub (19%). +75 pts—links multi-country offshore wind clusters." },
+        { label: "Iberian Solar–Nordic Hydro", depth: 140, crowdPct: 11, note: "Long-haul continental reach (11%)! +140 pts—contrasts high-solar south with hydro/wind north." },
+      ],
+    },
+    wonderhop: {
+      badge: "WONDERHOP STYLE · CROWD PULSE",
+      prompt: "Survey Question: What do most students blame first when winter electricity spot prices spike in Finland?",
+      options: [
+        { label: "Calm Wind + Cold Snap", depth: 30, crowdPct: 52, note: "Crowd favorite (52%)! Most players guess low wind paired with freezing heating demand." },
+        { label: "Interconnector Outages", depth: 45, crowdPct: 22, note: "Second most common (22%). +45 pts for spotting cross-border transfer limits." },
+        { label: "Nuclear Maintenance", depth: 55, crowdPct: 16, note: "Solid third (16%). +55 pts—removing baseload forces pricier marginal generation." },
+        { label: "Data Center Load Growth", depth: 70, crowdPct: 10, note: "Contrarian pick (10%)! +70 pts—growing compute demand adds steady baseline draw." },
+      ],
+    },
+  };
+
   let state = {
-    currentPage: 0, // 0, 1, 2
+    currentPage: 0,
+    isTurning: false,
     pillar: "All",
     search: "",
+    activeGame: "krillion",
+    gamePicks: {},
     readIds: [],
     savedIds: [],
     quizAnswers: {},
@@ -104,8 +142,8 @@
     articles: SAMPLE_ARTICLES,
   };
 
-  // --- Nature-Energy FX Engine ---
-  const fx = { canvas: null, ctx: null, ripples: [], bolts: [], gusts: [] };
+  // --- Water Ripple FX ---
+  const fx = { canvas: null, ctx: null, ripples: [] };
 
   function resizeFxCanvas() {
     if (!fx.canvas) return;
@@ -114,53 +152,12 @@
   }
 
   function spawnWaterRipple(x, y, maxR = 76) {
-    if (reducedMotion) return;
+    if (reducedMotion || !Number.isFinite(x) || !Number.isFinite(y)) return;
     fx.ripples.push({ x, y, r: 4, maxR, alpha: 0.78, speed: 2.3 });
     fx.ripples.push({ x, y, r: 0, maxR: maxR * 0.65, alpha: 0.5, speed: 1.6 });
   }
 
-  function spawnElectricShock(x, y, boltsCount = 4) {
-    if (reducedMotion) return;
-    for (let b = 0; b < boltsCount; b++) {
-      const angle = (Math.PI * 2 * b) / boltsCount + (Math.random() - 0.5) * 0.85;
-      const length = 75 + Math.random() * 85;
-      const segments = 7;
-      const points = [{ x, y }];
-      for (let i = 1; i <= segments; i++) {
-        const t = i / segments;
-        const jitter = (1 - Math.abs(t - 0.5) * 1.4) * 26;
-        points.push({
-          x: x + Math.cos(angle) * length * t + (Math.random() - 0.5) * jitter,
-          y: y + Math.sin(angle) * length * t + (Math.random() - 0.5) * jitter,
-        });
-      }
-      fx.bolts.push({
-        points,
-        life: 1.0,
-        color: b % 2 === 0 ? "#38BDF8" : "#FDE047",
-      });
-    }
-  }
-
-  function spawnWindGust(count = 18) {
-    if (reducedMotion) return;
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    for (let i = 0; i < count; i++) {
-      fx.gusts.push({
-        x: -180 - Math.random() * 260,
-        y: Math.random() * h,
-        len: 140 + Math.random() * 240,
-        speed: 24 + Math.random() * 22,
-        waveAmp: 8 + Math.random() * 14,
-        phase: Math.random() * Math.PI * 2,
-        alpha: 0.35 + Math.random() * 0.35,
-        maxX: w + 320,
-      });
-    }
-  }
-
-  function renderFxFrame() {
+  function renderRipples() {
     if (!fx.ctx || !fx.canvas) return;
     const ctx = fx.ctx;
     ctx.clearRect(0, 0, fx.canvas.width, fx.canvas.height);
@@ -179,79 +176,66 @@
       ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
       ctx.stroke();
     }
-
-    for (let i = fx.bolts.length - 1; i >= 0; i--) {
-      const bolt = fx.bolts[i];
-      bolt.life -= 0.065;
-      if (bolt.life <= 0) {
-        fx.bolts.splice(i, 1);
-        continue;
-      }
-      ctx.save();
-      ctx.strokeStyle = bolt.color;
-      ctx.globalAlpha = bolt.life;
-      ctx.lineWidth = 2.6;
-      ctx.shadowColor = bolt.color;
-      ctx.shadowBlur = 12;
-      ctx.beginPath();
-      bolt.points.forEach((pt, idx) => {
-        if (idx === 0) ctx.moveTo(pt.x, pt.y);
-        else ctx.lineTo(pt.x, pt.y);
-      });
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    for (let i = fx.gusts.length - 1; i >= 0; i--) {
-      const g = fx.gusts[i];
-      g.x += g.speed;
-      g.phase += 0.14;
-      if (g.x > g.maxX) {
-        fx.gusts.splice(i, 1);
-        continue;
-      }
-      const grad = ctx.createLinearGradient(g.x - g.len, g.y, g.x, g.y);
-      grad.addColorStop(0, "rgba(45, 212, 191, 0)");
-      grad.addColorStop(0.6, `rgba(167, 243, 208, ${g.alpha.toFixed(3)})`);
-      grad.addColorStop(1, "rgba(56, 189, 248, 0)");
-
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(g.x - g.len, g.y);
-      ctx.quadraticCurveTo(g.x - g.len * 0.5, g.y + Math.sin(g.phase) * g.waveAmp, g.x, g.y);
-      ctx.stroke();
-    }
   }
 
-  // --- 3D Page-Turning Engine ---
+  function applyActivePageUI(pageIdx) {
+    for (let i = 0; i < 3; i++) {
+      const pageEl = document.getElementById(`page-${i}`);
+      const isCurrent = i === pageIdx;
+      pageEl.hidden = !isCurrent;
+      pageEl.classList.toggle("active", isCurrent);
+    }
+
+    document.querySelectorAll(".glass-link").forEach((btn) => {
+      btn.classList.toggle("active", Number(btn.dataset.goPage) === pageIdx);
+    });
+
+    document.getElementById("page-issue-label").textContent = `PAGE ${pageIdx + 1} OF 3`;
+    document.getElementById("dock-page-pill").textContent = `PAGE ${pageIdx + 1} / 3`;
+  }
+
+  function runAnimOnce(el, className, durationMs, done) {
+    if (reducedMotion) {
+      done();
+      return;
+    }
+    let finished = false;
+    const complete = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      el.removeEventListener("animationend", onEnd);
+      el.classList.remove(className);
+      done();
+    };
+    const onEnd = (ev) => {
+      if (ev.target === el) complete();
+    };
+    const timer = setTimeout(complete, durationMs + 60);
+    el.classList.remove("flip-next-out", "flip-next-in", "flip-prev-out", "flip-prev-in");
+    void el.offsetWidth;
+    el.addEventListener("animationend", onEnd);
+    el.classList.add(className);
+  }
+
   function turnToPage(targetIdx) {
     const next = Math.max(0, Math.min(2, Number(targetIdx)));
-    if (next === state.currentPage) return;
+    if (next === state.currentPage || state.isTurning) return;
+    state.isTurning = true;
 
     const sheet = document.getElementById("broadsheet-sheet");
-    const dirClass = next > state.currentPage ? "turning-forward" : "turning-back";
+    const goingForward = next > state.currentPage;
+    const outClass = goingForward ? "flip-next-out" : "flip-prev-out";
+    const inClass = goingForward ? "flip-next-in" : "flip-prev-in";
 
-    spawnWindGust(14);
-    sheet.classList.add(dirClass);
-
-    setTimeout(() => {
+    runAnimOnce(sheet, outClass, 250, () => {
       state.currentPage = next;
-      for (let i = 0; i < 3; i++) {
-        const pageEl = document.getElementById(`page-${i}`);
-        const isCurrent = i === next;
-        pageEl.hidden = !isCurrent;
-        pageEl.classList.toggle("active", isCurrent);
-      }
-
-      document.querySelectorAll(".glass-link").forEach((btn) => {
-        btn.classList.toggle("active", Number(btn.dataset.turnPage) === next);
+      applyActivePageUI(next);
+      window.scrollTo({ top: 0, behavior: "instant" });
+      runAnimOnce(sheet, inClass, 340, () => {
+        state.isTurning = false;
       });
-
-      document.getElementById("page-issue-label").textContent = `PAGE ${next + 1} OF 3`;
-      sheet.classList.remove(dirClass);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }, reducedMotion ? 0 : 190);
+    });
   }
 
   // --- 50.00 Hz Grid Physics ---
@@ -281,6 +265,7 @@
       if (Array.isArray(parsed.readIds)) state.readIds = parsed.readIds;
       if (Array.isArray(parsed.savedIds)) state.savedIds = parsed.savedIds;
       if (parsed.quizAnswers && typeof parsed.quizAnswers === "object") state.quizAnswers = parsed.quizAnswers;
+      if (parsed.gamePicks && typeof parsed.gamePicks === "object") state.gamePicks = parsed.gamePicks;
     } catch (_) {}
   }
 
@@ -292,6 +277,7 @@
           readIds: state.readIds,
           savedIds: state.savedIds,
           quizAnswers: state.quizAnswers,
+          gamePicks: state.gamePicks,
         })
       );
     } catch (_) {}
@@ -343,16 +329,26 @@
       `Finland electricity generation is ${Math.round(physics.baseProd)} megawatts and consumption is ${Math.round(physics.baseCons)} megawatts.`;
   }
 
+  function totalGamePoints() {
+    let pts = 0;
+    Object.entries(state.gamePicks).forEach(([modeKey, optIdx]) => {
+      const g = ENERGY_GAMES[modeKey];
+      if (g && g.options[optIdx]) {
+        pts += Math.round(g.options[optIdx].depth / 5);
+      }
+    });
+    return pts;
+  }
+
   function updateXPAndProgress() {
     const total = (activeBundle.articles || []).length;
     const readCount = state.readIds.length;
     const quizCorrect = Object.values(state.quizAnswers).filter(Boolean).length;
-    const xp = readCount * 10 + quizCorrect * 25;
+    const xp = readCount * 10 + quizCorrect * 25 + totalGamePoints();
 
     document.getElementById("xp-readout").textContent = `${xp} XP`;
     document.getElementById("saved-count").textContent = String(state.savedIds.length);
-    document.getElementById("edition-progress-label").textContent =
-      `${readCount} of ${total} stories read`;
+    document.getElementById("edition-progress-label").textContent = `${readCount} of ${total} stories read`;
   }
 
   function buildActionRow(art) {
@@ -369,7 +365,7 @@
     readBtn.setAttribute("aria-pressed", String(isRead));
     readBtn.textContent = isRead ? "Read (+10 XP)" : "Mark Read";
     readBtn.addEventListener("click", (e) => {
-      spawnElectricShock(e.clientX, e.clientY, 3);
+      spawnWaterRipple(e.clientX, e.clientY, 70);
       if (state.readIds.includes(key)) state.readIds = state.readIds.filter((id) => id !== key);
       else state.readIds.push(key);
       saveLocalState();
@@ -383,9 +379,8 @@
     saveBtn.className = "paper-btn";
     saveBtn.setAttribute("aria-pressed", String(isSaved));
     saveBtn.textContent = isSaved ? "Clipped" : "Clip";
-    saveBtn.addEventListener("mouseenter", (e) => spawnWaterRipple(e.clientX, e.clientY, 55));
     saveBtn.addEventListener("click", (e) => {
-      spawnWaterRipple(e.clientX, e.clientY, 85);
+      spawnWaterRipple(e.clientX, e.clientY, 80);
       if (state.savedIds.includes(key)) state.savedIds = state.savedIds.filter((id) => id !== key);
       else state.savedIds.push(key);
       saveLocalState();
@@ -410,7 +405,6 @@
     return row;
   }
 
-  // --- Render Reference 2-Column Newspaper Front Page ---
   function renderFrontPage() {
     const leadSlot = document.getElementById("lead-story-slot");
     const addSlot = document.getElementById("additional-stories-slot");
@@ -436,7 +430,6 @@
       return;
     }
 
-    // Lead Story (Left Column)
     const lead = filtered[0];
     const visual = document.createElement("div");
     visual.className = `lead-visual ${visualClass(lead.pillar)}`;
@@ -471,7 +464,6 @@
 
     leadSlot.append(visual, h2, sub, body, why, buildActionRow(lead));
 
-    // Additional Stories (Right Column)
     const rest = filtered.slice(1);
     if (rest.length === 0) {
       const note = document.createElement("p");
@@ -503,6 +495,66 @@
       item.append(thumb, sh, sb, buildActionRow(art));
       addSlot.appendChild(item);
     });
+  }
+
+  // --- Render Krillion / FarFlung / Wonderhop Energy Games ---
+  function renderEnergyGame() {
+    const stage = document.getElementById("game-stage");
+    stage.replaceChildren();
+
+    const modeKey = state.activeGame;
+    const game = ENERGY_GAMES[modeKey] || ENERGY_GAMES.krillion;
+    const pickedIdx = Object.prototype.hasOwnProperty.call(state.gamePicks, modeKey)
+      ? state.gamePicks[modeKey]
+      : null;
+
+    const metaTop = document.createElement("div");
+    metaTop.className = "game-meta-top";
+
+    const badge = document.createElement("span");
+    badge.textContent = game.badge;
+
+    const depthReadout = document.createElement("span");
+    const currentDepth = pickedIdx !== null ? game.options[pickedIdx].depth : 0;
+    depthReadout.textContent = pickedIdx !== null ? `DEPTH: ${currentDepth}M · CROWD: ${game.options[pickedIdx].crowdPct}%` : "PICK AN ANSWER";
+
+    metaTop.append(badge, depthReadout);
+
+    const promptEl = document.createElement("p");
+    promptEl.className = "game-prompt";
+    promptEl.textContent = game.prompt;
+
+    const choicesGrid = document.createElement("div");
+    choicesGrid.className = "game-choices";
+
+    game.options.forEach((opt, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "game-choice-btn";
+      if (pickedIdx === idx) btn.classList.add("picked");
+      btn.textContent = `${opt.label} (${opt.depth}m · ${opt.crowdPct}%)`;
+      btn.addEventListener("click", (e) => {
+        spawnWaterRipple(e.clientX, e.clientY, 75);
+        state.gamePicks[modeKey] = idx;
+        saveLocalState();
+        updateXPAndProgress();
+        renderEnergyGame();
+      });
+      choicesGrid.appendChild(btn);
+    });
+
+    stage.append(metaTop, promptEl, choicesGrid);
+
+    if (pickedIdx !== null) {
+      const chosen = game.options[pickedIdx];
+      const earned = Math.round(chosen.depth / 5);
+      const resBox = document.createElement("div");
+      resBox.className = "game-result-box";
+      const strong = document.createElement("strong");
+      strong.textContent = `${chosen.label} — ${chosen.depth}m rarity depth (${chosen.crowdPct}% crowd share, +${earned} XP): `;
+      resBox.append(strong, document.createTextNode(chosen.note));
+      stage.appendChild(resBox);
+    }
   }
 
   function renderClippings() {
@@ -573,7 +625,7 @@
         }
 
         btn.addEventListener("click", (e) => {
-          spawnElectricShock(e.clientX, e.clientY, 4);
+          spawnWaterRipple(e.clientX, e.clientY, 75);
           state.quizAnswers[qKey] = optIdx === correctIdx;
           saveLocalState();
           updateXPAndProgress();
@@ -640,17 +692,17 @@
     for (let x = 0; x < w; x += 64) {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
     }
-    for (let y = 0; y < h; y += 50) {
+    for (let y = 0; y < h; y += 46) {
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
     }
 
     const lanes = [
-      { yStart: 85, color: "#10B981", label: "WIND / HYDRO" },
-      { yStart: 165, color: "#38BDF8", label: "NUCLEAR BASELOAD" },
-      { yStart: 245, color: "#2DD4BF", label: "BATTERY FLEX" },
+      { yStart: 75, color: "#10B981", label: "WIND / HYDRO" },
+      { yStart: 145, color: "#38BDF8", label: "NUCLEAR BASELOAD" },
+      { yStart: 215, color: "#2DD4BF", label: "BATTERY FLEX" },
     ];
     const targetX = w - 95;
-    const targetY = 165;
+    const targetY = 145;
 
     lanes.forEach((lane) => {
       ctx.strokeStyle = `${lane.color}44`;
@@ -667,7 +719,7 @@
 
       ctx.fillStyle = "#9EB8AA";
       ctx.font = "600 11px 'Montserrat', sans-serif";
-      ctx.fillText(lane.label, 20, lane.yStart - 14);
+      ctx.fillText(lane.label, 20, lane.yStart - 13);
     });
 
     ctx.fillStyle = "#F59E0B";
@@ -676,7 +728,7 @@
     ctx.fill();
     ctx.fillStyle = "#FDE047";
     ctx.font = "600 11px 'Montserrat', sans-serif";
-    ctx.fillText("FI LOAD", targetX - 24, targetY - 18);
+    ctx.fillText("FI LOAD", targetX - 24, targetY - 17);
 
     const flowRate = Math.max(0.0025, 0.0065 + (physics.netMW / 5000) * 0.004);
     physics.particles.forEach((p) => {
@@ -701,8 +753,8 @@
       ctx.fill();
     });
 
-    const traceTop = 295;
-    const traceMid = 340;
+    const traceTop = 268;
+    const traceMid = 312;
     ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
@@ -751,23 +803,21 @@
     document.getElementById("hud-state").textContent = stateLabel;
 
     drawGridCanvas();
-    renderFxFrame();
+    renderRipples();
     requestAnimationFrame(mainLoop);
   }
 
   function bindEvents() {
-    document.querySelectorAll("[data-turn-page]").forEach((btn) => {
+    document.querySelectorAll("[data-go-page]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         spawnWaterRipple(e.clientX, e.clientY, 70);
-        turnToPage(btn.dataset.turnPage);
+        turnToPage(btn.dataset.goPage);
       });
     });
 
     document.querySelectorAll(".sector-pill").forEach((pill) => {
-      pill.addEventListener("mouseenter", (e) => spawnWaterRipple(e.clientX, e.clientY, 50));
       pill.addEventListener("click", (e) => {
-        spawnWaterRipple(e.clientX, e.clientY, 85);
-        spawnWindGust(12);
+        spawnWaterRipple(e.clientX, e.clientY, 75);
         state.pillar = pill.dataset.pillar;
         document.querySelectorAll(".sector-pill").forEach((p) => {
           const on = p === pill;
@@ -775,6 +825,19 @@
           p.setAttribute("aria-selected", String(on));
         });
         renderFrontPage();
+      });
+    });
+
+    document.querySelectorAll(".game-mode-btn").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        spawnWaterRipple(e.clientX, e.clientY, 65);
+        state.activeGame = btn.dataset.game;
+        document.querySelectorAll(".game-mode-btn").forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-selected", String(on));
+        });
+        renderEnergyGame();
       });
     });
 
@@ -789,12 +852,12 @@
 
     document.getElementById("toggle-ol3").addEventListener("change", (e) => {
       const rect = e.target.getBoundingClientRect();
-      spawnElectricShock(rect.left + 8, rect.top + 8, 5);
+      spawnWaterRipple(rect.left + 8, rect.top + 8, 70);
       computePhysicsTargets();
     });
 
     document.getElementById("reset-physics-btn").addEventListener("click", (e) => {
-      spawnWaterRipple(e.clientX, e.clientY, 85);
+      spawnWaterRipple(e.clientX, e.clientY, 80);
       document.getElementById("slider-wind").value = "0";
       document.getElementById("slider-dc").value = "0";
       document.getElementById("slider-bess").value = "0";
@@ -802,7 +865,6 @@
       computePhysicsTargets();
     });
 
-    // Bottom Liquid Glass Dock — Every Button Explicitly Active
     document.getElementById("dock-prev-btn").addEventListener("click", (e) => {
       spawnWaterRipple(e.clientX, e.clientY, 75);
       turnToPage((state.currentPage + 2) % 3);
@@ -813,27 +875,17 @@
       turnToPage((state.currentPage + 1) % 3);
     });
 
-    document.getElementById("dock-shock-btn").addEventListener("click", (e) => {
-      spawnElectricShock(e.clientX, e.clientY, 6);
-      document.getElementById("slider-wind").value = "-2400";
-      computePhysicsTargets();
-      turnToPage(1);
-    });
-
-    document.getElementById("dock-wind-btn").addEventListener("click", (e) => {
-      spawnWaterRipple(e.clientX, e.clientY, 70);
-      spawnWindGust(24);
-    });
-
     document.getElementById("clear-data-btn").addEventListener("click", (e) => {
-      spawnWaterRipple(e.clientX, e.clientY, 85);
+      spawnWaterRipple(e.clientX, e.clientY, 80);
       localStorage.removeItem(STORAGE_KEY);
       state.readIds = [];
       state.savedIds = [];
       state.quizAnswers = {};
+      state.gamePicks = {};
       updateXPAndProgress();
       renderFrontPage();
       renderClippings();
+      renderEnergyGame();
       renderQuiz();
     });
 
@@ -867,6 +919,7 @@
     renderTelemetry();
     updateXPAndProgress();
     renderFrontPage();
+    renderEnergyGame();
     renderClippings();
     computePhysicsTargets();
     renderQuiz();
