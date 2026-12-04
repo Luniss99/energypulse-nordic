@@ -1,0 +1,62 @@
+{
+  "generated_at_utc": "2026-12-03T06:00:00+00:00",
+  "fingrid_snapshot": {
+    "status": "ok",
+    "production_mw": 10420.0,
+    "consumption_mw": 10890.0,
+    "timestamp_utc": "2026-12-03T05:57:00Z"
+  },
+  "articles": [
+    {
+      "source": "Yle News (Finland)",
+      "title": "New grid-scale battery storage facility begins commercial operation in Western Finland",
+      "url": "https://yle.fi/news",
+      "pillar": "Grid & Storage",
+      "tldr": "A 50 MW lithium-iron-phosphate battery facility has connected to Finland's transmission grid to stabilize wind power fluctuations. The system stores excess electricity during windy hours and discharges within milliseconds when demand peaks.",
+      "why_it_matters": "Grid-scale batteries reduce extreme electricity price spikes and help integrate more renewable wind energy without fossil fuel backup.",
+      "transition_sentiment": 2,
+      "quiz_question": "What is the primary role of the new 50 MW battery facility in Western Finland?",
+      "quiz_options": [
+        "Stabilizing wind power fluctuations and grid frequency",
+        "Replacing all nuclear power reactors in Finland",
+        "Generating electricity directly from seawater",
+        "Exporting coal power to Central Europe"
+      ],
+      "quiz_answer_index": 0
+    },
+    {
+      "source": "Euractiv (Energy)",
+      "title": "Nordic transmission operators expand cross-border grid capacity planning for 2030",
+      "url": "https://www.euractiv.com/sections/energy/",
+      "pillar": "Policy & Geopolitics",
+      "tldr": "Nordic grid operators have outlined new high-voltage interconnectors to move surplus wind and hydro power across borders more reliably. The upgrades aim to prevent regional bottlenecks during cold winter peaks.",
+      "why_it_matters": "Stronger cross-border power lines keep winter electricity prices steadier and improve energy supply security across Northern Europe.",
+      "transition_sentiment": 1,
+      "quiz_question": "Why are Nordic grid operators expanding cross-border transmission capacity?",
+      "quiz_options": [
+        "To move surplus wind and hydro power and prevent winter bottlenecks",
+        "To phase out all hydroelectric dams by 2030",
+        "To disconnect Finland from the European electricity market",
+        "To eliminate the need for local distribution lines"
+      ],
+      "quiz_answer_index": 0
+    },
+    {
+      "source": "The Guardian (Energy)",
+      "title": "European industrial heat pumps hit record adoption in district heating networks",
+      "url": "https://www.theguardian.com/environment/energy",
+      "pillar": "Renewables",
+      "tldr": "Municipal utilities across Northern Europe are installing large-scale electric heat pumps that capture waste heat from data centers and wastewater. These systems replace fossil-fuel boilers while using cheap off-peak wind electricity.",
+      "why_it_matters": "Electrifying district heating cuts urban emissions and creates flexible demand that absorbs surplus renewable power.",
+      "transition_sentiment": 2,
+      "quiz_question": "How do large-scale heat pumps support renewable electricity grids?",
+      "quiz_options": [
+        "By using cheap off-peak renewable electricity and capturing waste heat",
+        "By burning natural gas during windy nights",
+        "By operating only during peak summer electricity prices",
+        "By generating nuclear steam for industrial turbines"
+      ],
+      "quiz_answer_index": 0
+    }
+  ]
+}
