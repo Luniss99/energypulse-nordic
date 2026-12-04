@@ -9,249 +9,247 @@
   />
   <meta
     name="description"
-    content="EnergyPulse Nordic — Editorial energy transition briefings, live Finnish power grid telemetry from Fingrid, and an interactive Nordic grid stress-test lab."
+    content="EnergyPulse Nordic — Clean energy briefings, live Finnish grid telemetry from Fingrid, and nature-driven energy physics."
   />
-  <title>EnergyPulse Nordic — Energy Briefings &amp; Grid Telemetry</title>
+  <title>EnergyPulse Nordic — Clean Energy &amp; Grid Physics</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to briefings</a>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
 
-  <!-- Liquid Glass Telemetry Bar -->
-  <header class="glass-bar" role="banner">
-    <div class="glass-inner">
-      <div class="brand-group">
-        <a href="#top" class="brand-mark">EnergyPulse <span class="brand-region">Nordic</span></a>
-        <span class="live-dot" id="telemetry-dot" aria-hidden="true"></span>
-        <span class="telemetry-strip" id="telemetry-strip" aria-live="polite">
-          Loading Fingrid telemetry...
-        </span>
-      </div>
+  <!-- Full-Viewport Physics FX Canvas (Wind Gusts, Electric Arcs, Hydro Ripples) -->
+  <canvas id="fx-canvas" class="fx-overlay" aria-hidden="true"></canvas>
 
-      <nav class="primary-nav" aria-label="Primary sections">
-        <a href="#briefings" class="nav-link">Briefings</a>
-        <a href="#grid-lab" class="nav-link">Grid Lab</a>
-        <a href="#literacy-check" class="nav-link">Check</a>
-        <button
-          type="button"
-          id="saved-toggle-btn"
-          class="nav-btn"
-          aria-pressed="false"
-        >
+  <!-- Floating Hydro-Crystalline Liquid Glass Navigation -->
+  <header class="liquid-glass-nav" role="banner">
+    <div class="glass-rim">
+      <a href="#top" class="brand-lockup" data-fx="wind">
+        <span class="brand-name">EnergyPulse</span>
+        <span class="brand-tag">NORDIC</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#briefings" class="glass-link" data-fx="wind">Discover</a>
+        <a href="#grid-physics" class="glass-link" data-fx="wind">Grid Physics</a>
+        <a href="#quiz-arena" class="glass-link" data-fx="wind">Challenge</a>
+        <button type="button" id="saved-filter-btn" class="glass-link" data-fx="ripple" aria-pressed="false">
           Saved (<span id="saved-count">0</span>)
         </button>
-        <button
-          type="button"
-          id="sunset-lock-btn"
-          class="nav-btn"
-          aria-pressed="false"
-          title="Toggle Sunset Scroll atmosphere"
-        >
-          Sunset: Auto
-        </button>
       </nav>
+
+      <div class="xp-badge" id="xp-readout" aria-live="polite">0 XP</div>
     </div>
   </header>
 
   <main id="main-content">
-    <!-- Editorial Masthead -->
-    <section id="top" class="masthead">
+    <!-- Clean Nature-Energy Hero Surface -->
+    <section id="top" class="hero-stage">
       <div class="container">
-        <div class="masthead-meta">
-          <span id="edition-date" class="mono-label">NORDIC EDITION</span>
-          <span class="meta-sep" aria-hidden="true">/</span>
-          <span id="pipeline-status" class="mono-label">SYNCING DATA...</span>
-          <span class="meta-sep" aria-hidden="true">/</span>
-          <span id="reader-progress" class="mono-label">0 READ · 0 XP</span>
+        <div class="nature-banner" id="nature-banner">
+          <div class="banner-top-row">
+            <span class="mono-stamp" id="edition-stamp">NORDIC CLEAN ENERGY</span>
+            <span class="mono-stamp" id="telemetry-stamp">FINGRID TELEMETRY</span>
+          </div>
+
+          <h1 class="hero-headline">Clean power, felt in real time.</h1>
+
+          <p class="hero-copy">
+            Daily European and Finnish energy journalism distilled for students, connected to live Fingrid megawatt generation and 50.00 Hz Nordic grid inertia.
+          </p>
+
+          <div class="hero-metrics" aria-label="Live Finnish electricity telemetry">
+            <div class="metric-cell">
+              <span class="metric-label">Generation</span>
+              <strong class="metric-num" id="metric-prod">Syncing</strong>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">Consumption</span>
+              <strong class="metric-num" id="metric-cons">Syncing</strong>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">Net Balance</span>
+              <strong class="metric-num" id="metric-net">Syncing</strong>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">Grid Frequency</span>
+              <strong class="metric-num" id="metric-freq">50.00 Hz</strong>
+            </div>
+          </div>
+          <p class="sr-only" id="a11y-grid-summary" aria-live="polite"></p>
         </div>
 
-        <h1 class="masthead-title">
-          The Nordic energy transition, <em>stripped of jargon</em> and anchored to the physical grid.
-        </h1>
+        <!-- Nature-Themed Sector Launchers (Hover = Water Ripple, Click = Wind Gust) -->
+        <div class="sector-strip" role="tablist" aria-label="Filter stories by energy sector">
+          <button type="button" class="sector-tile sector-all active" data-pillar="All" data-fx="ripple" role="tab" aria-selected="true">
+            <span class="sector-code">ALL SECTORS</span>
+            <span class="sector-name">Full Grid</span>
+            <span class="sector-meta" id="count-all">0 stories</span>
+          </button>
 
-        <p class="masthead-lead">
-          Daily European and Finnish energy reporting distilled into thirty-second briefs, paired with real-time Fingrid megawatt telemetry and an interactive power-balance simulator.
-        </p>
+          <button type="button" class="sector-tile sector-renewables" data-pillar="Renewables" data-fx="ripple" role="tab" aria-selected="false">
+            <span class="sector-code">WIND / HYDRO</span>
+            <span class="sector-name">Renewables</span>
+            <span class="sector-meta" id="count-renewables">0 stories</span>
+          </button>
 
-        <!-- Clean Hairline Telemetry Ledger -->
-        <dl class="telemetry-ledger" aria-label="Live Finnish electricity grid snapshot">
-          <div class="ledger-item">
-            <dt>Finland Production</dt>
-            <dd id="metric-prod" class="mono-value">— MW</dd>
-          </div>
-          <div class="ledger-item">
-            <dt>Finland Consumption</dt>
-            <dd id="metric-cons" class="mono-value">— MW</dd>
-          </div>
-          <div class="ledger-item">
-            <dt>Net Power Balance</dt>
-            <dd id="metric-net" class="mono-value">— MW</dd>
-          </div>
-          <div class="ledger-item">
-            <dt>Transition Sentiment</dt>
-            <dd id="metric-sentiment" class="mono-value">—</dd>
-          </div>
-        </dl>
-        <p class="sr-only" id="telemetry-a11y-summary" aria-live="polite"></p>
+          <button type="button" class="sector-tile sector-grid" data-pillar="Grid &amp; Storage" data-fx="ripple" role="tab" aria-selected="false">
+            <span class="sector-code">BESS / HVDC</span>
+            <span class="sector-name">Grid &amp; Storage</span>
+            <span class="sector-meta" id="count-grid">0 stories</span>
+          </button>
+
+          <button type="button" class="sector-tile sector-nuclear" data-pillar="Nuclear" data-fx="ripple" role="tab" aria-selected="false">
+            <span class="sector-code">SMR / BASELOAD</span>
+            <span class="sector-name">Nuclear</span>
+            <span class="sector-meta" id="count-nuclear">0 stories</span>
+          </button>
+
+          <button type="button" class="sector-tile sector-policy" data-pillar="Policy &amp; Geopolitics" data-fx="ripple" role="tab" aria-selected="false">
+            <span class="sector-code">NORD POOL / EU</span>
+            <span class="sector-name">Policy</span>
+            <span class="sector-meta" id="count-policy">0 stories</span>
+          </button>
+        </div>
       </div>
     </section>
 
-    <hr class="editorial-rule" />
-
-    <!-- Briefings Section -->
-    <section id="briefings" class="section-block" aria-labelledby="briefings-heading">
+    <!-- Open Editorial Stream -->
+    <section id="briefings" class="content-section" aria-labelledby="briefings-title">
       <div class="container">
-        <div class="section-header">
+        <div class="section-bar">
           <div>
-            <h2 id="briefings-heading" class="section-title">Daily Energy Briefings</h2>
-            <p class="section-subtitle" id="feed-count" aria-live="polite">Loading stories...</p>
+            <h2 id="briefings-title" class="section-heading">Today's Energy Briefings</h2>
+            <p class="section-desc" id="feed-status" aria-live="polite">Loading daily briefings...</p>
           </div>
-
-          <div class="search-wrap">
-            <label for="search-input" class="sr-only">Search briefings</label>
+          <div class="search-box">
+            <label for="search-input" class="sr-only">Search energy briefings</label>
             <input
               type="search"
               id="search-input"
-              class="search-input"
-              placeholder="Filter by keyword (e.g. wind, battery, SMR)..."
+              class="search-field"
+              placeholder="Search wind, hydro, batteries, SMR..."
               autocomplete="off"
             />
           </div>
         </div>
 
-        <div class="filter-bar" role="tablist" aria-label="Filter by energy sector pillar">
-          <button type="button" class="filter-tab active" data-pillar="All" role="tab" aria-selected="true">All</button>
-          <button type="button" class="filter-tab" data-pillar="Renewables" role="tab" aria-selected="false">Renewables</button>
-          <button type="button" class="filter-tab" data-pillar="Grid &amp; Storage" role="tab" aria-selected="false">Grid &amp; Storage</button>
-          <button type="button" class="filter-tab" data-pillar="Nuclear" role="tab" aria-selected="false">Nuclear</button>
-          <button type="button" class="filter-tab" data-pillar="Policy &amp; Geopolitics" role="tab" aria-selected="false">Policy &amp; Geopolitics</button>
-        </div>
-
-        <div id="articles-list" class="articles-list"></div>
+        <div id="articles-stream" class="articles-stream"></div>
       </div>
     </section>
 
-    <hr class="editorial-rule" />
-
-    <!-- Interactive Nordic Grid Stress-Test Lab (Enters Dusk Zone on Scroll) -->
-    <section id="grid-lab" class="section-block" aria-labelledby="grid-lab-heading">
+    <!-- Interactive Physics Section: Live 50 Hz Grid Inertia & Electron Flow -->
+    <section id="grid-physics" class="content-section physics-section" aria-labelledby="physics-title">
       <div class="container">
-        <div class="section-header">
+        <div class="section-bar">
           <div>
-            <h2 id="grid-lab-heading" class="section-title">Nordic Grid Stress-Test Lab</h2>
-            <p class="section-subtitle">
-              Test how Finland's live power balance reacts to winter calm spells, new data center loads, nuclear maintenance, and battery flexibility.
+            <h2 id="physics-title" class="section-heading">Nordic 50 Hz Grid Physics Lab</h2>
+            <p class="section-desc">
+              Adjust wind output, data center load, nuclear baseload, and battery reserves. Watch spring-damper inertia physics shift grid frequency and electron velocity.
             </p>
           </div>
-          <button type="button" id="reset-sim-btn" class="ghost-btn">Reset Scenario</button>
+          <button type="button" id="reset-physics-btn" class="glass-action-btn" data-fx="ripple">Reset to Live Baseline</button>
         </div>
 
-        <div class="lab-grid">
-          <div class="lab-controls">
-            <div class="control-row">
-              <div class="control-head">
-                <label for="slider-wind">Wind Generation Swing</label>
-                <span id="val-wind" class="mono-label">0 MW</span>
+        <div class="physics-layout">
+          <div class="canvas-stage">
+            <canvas id="grid-canvas" width="760" height="400" aria-label="Interactive Nordic power grid particle flow and 50 Hz frequency oscilloscope"></canvas>
+            <div class="canvas-hud">
+              <div>
+                <span class="hud-label">FREQUENCY</span>
+                <strong class="hud-value" id="hud-freq">50.00 Hz</strong>
+              </div>
+              <div>
+                <span class="hud-label">NET FLOW</span>
+                <strong class="hud-value" id="hud-net">0 MW</strong>
+              </div>
+              <div>
+                <span class="hud-label">STATUS</span>
+                <strong class="hud-value" id="hud-state">Nominal</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="physics-controls">
+            <div class="slider-group">
+              <div class="slider-head">
+                <label for="slider-wind">Ostrobothnia Wind Swing</label>
+                <span class="mono-val" id="val-wind">0 MW</span>
               </div>
               <input type="range" id="slider-wind" min="-3000" max="2000" step="100" value="0" />
-              <p class="control-hint">Negative values simulate a freezing high-pressure calm across Ostrobothnia.</p>
             </div>
 
-            <div class="control-row">
-              <div class="control-head">
-                <label for="slider-dc">Industrial &amp; Data Center Load</label>
-                <span id="val-dc" class="mono-label">+0 MW</span>
+            <div class="slider-group">
+              <div class="slider-head">
+                <label for="slider-dc">Data Center &amp; Boiler Load</label>
+                <span class="mono-val" id="val-dc">+0 MW</span>
               </div>
               <input type="range" id="slider-dc" min="0" max="2000" step="100" value="0" />
-              <p class="control-hint">Models new hyperscale compute and electric boiler connections.</p>
             </div>
 
-            <div class="control-row">
-              <div class="control-head">
-                <label for="slider-flex">Grid Batteries &amp; Demand Response</label>
-                <span id="val-flex" class="mono-label">+0 MW</span>
+            <div class="slider-group">
+              <div class="slider-head">
+                <label for="slider-bess">Battery FFR &amp; Demand Flex</label>
+                <span class="mono-val" id="val-bess">+0 MW</span>
               </div>
-              <input type="range" id="slider-flex" min="0" max="1500" step="50" value="0" />
-              <p class="control-hint">Fast frequency reserve batteries and automated district heating load shifting.</p>
+              <input type="range" id="slider-bess" min="0" max="1500" step="50" value="0" />
             </div>
 
-            <label class="toggle-row">
+            <label class="switch-row" id="ol3-switch-row">
               <input type="checkbox" id="toggle-ol3" />
-              <span>Simulate Olkiluoto 3 Maintenance Outage (−1,600 MW baseload)</span>
+              <span>Trip Olkiluoto 3 Reactor (−1,600 MW nominal capacity)</span>
             </label>
-          </div>
 
-          <div class="lab-visual" aria-live="polite">
-            <div class="sim-verdict-head">
-              <span class="mono-label">SIMULATED BALANCE</span>
-              <strong id="sim-net-display" class="sim-net-figure">0 MW</strong>
-            </div>
-
-            <div class="bar-group">
-              <div class="bar-label-row">
-                <span>Supply</span>
-                <span id="sim-prod-label" class="mono-label">0 MW</span>
-              </div>
-              <div class="bar-track" aria-hidden="true">
-                <div id="bar-prod" class="bar-fill bar-supply"></div>
-              </div>
-            </div>
-
-            <div class="bar-group">
-              <div class="bar-label-row">
-                <span>Demand</span>
-                <span id="sim-cons-label" class="mono-label">0 MW</span>
-              </div>
-              <div class="bar-track" aria-hidden="true">
-                <div id="bar-cons" class="bar-fill bar-demand"></div>
-              </div>
-            </div>
-
-            <p id="sim-verdict-text" class="sim-verdict-copy"></p>
+            <p class="physics-note" id="physics-verdict" aria-live="polite"></p>
           </div>
         </div>
       </div>
     </section>
 
-    <hr class="editorial-rule" />
-
-    <!-- Comprehension Check -->
-    <section id="literacy-check" class="section-block" aria-labelledby="quiz-heading">
+    <!-- Energy Literacy Challenge -->
+    <section id="quiz-arena" class="content-section" aria-labelledby="quiz-title">
       <div class="container">
-        <div class="section-header">
+        <div class="section-bar">
           <div>
-            <h2 id="quiz-heading" class="section-title">Energy Literacy Check</h2>
-            <p class="section-subtitle">
-              Verify key takeaways from today's reporting. Progress stays exclusively in your browser's local storage.
+            <h2 id="quiz-title" class="section-heading">Energy Literacy Challenge</h2>
+            <p class="section-desc">
+              Test your grasp of today's headlines. Each correct answer adds 25 XP to your browser session.
             </p>
           </div>
-          <span id="quiz-score-label" class="mono-label">SCORE: 0 / 0</span>
+          <span class="mono-val" id="quiz-tally">0 / 0 CORRECT</span>
         </div>
 
-        <div id="quiz-list" class="quiz-list"></div>
+        <div id="quiz-stream" class="quiz-stream"></div>
       </div>
     </section>
   </main>
 
+  <!-- Floating Bottom Energy-Glass Dock (Electric Shock + Wind Jump) -->
+  <div class="floating-glass-dock" role="region" aria-label="Quick grid physics controls">
+    <button type="button" id="dock-shock-btn" class="dock-btn dock-shock">Grid Shock</button>
+    <span class="dock-divider" aria-hidden="true"></span>
+    <span class="dock-readout" id="dock-freq-pill">50.00 Hz</span>
+    <span class="dock-divider" aria-hidden="true"></span>
+    <button type="button" id="dock-wind-btn" class="dock-btn">Wind Gust</button>
+    <span class="dock-divider" aria-hidden="true"></span>
+    <button type="button" id="dock-top-btn" class="dock-btn">Top</button>
+  </div>
+
   <footer class="site-footer" role="contentinfo">
-    <div class="container footer-grid">
-      <div>
-        <p class="footer-brand">EnergyPulse Nordic</p>
-        <p class="footer-copy">
-          Open-source energy literacy &amp; grid transparency project. Real-time electricity telemetry sourced from Fingrid Open Data (CC BY 4.0, Datasets 192 &amp; 193). Article briefs are AI-distilled from cited public RSS feeds; verify primary publications for policy or financial decisions.
+    <div class="container footer-row">
+      <p class="footer-text">
+        <strong>EnergyPulse Nordic</strong> integrates real-time Finnish electricity generation and consumption from Fingrid Open Data (CC BY 4.0, Datasets 192 and 193) alongside AI-distilled briefs from cited public RSS feeds. Consult primary publications for policy or financial decisions.
+      </p>
+      <div class="footer-right">
+        <p class="footer-text">
+          <strong>GDPR Privacy:</strong> Zero user accounts, zero cookies, zero server tracking. Progress stays in local browser storage.
         </p>
-      </div>
-      <div class="footer-meta">
-        <p class="footer-copy">
-          <strong>Privacy (GDPR):</strong> Zero accounts, zero cookies, zero server tracking. Reading progress and bookmarks live only in your browser.
-        </p>
-        <button type="button" id="clear-local-btn" class="ghost-btn">Clear Local Storage</button>
+        <button type="button" id="clear-data-btn" class="glass-action-btn" data-fx="ripple">Clear Browser Data</button>
       </div>
     </div>
   </footer>
