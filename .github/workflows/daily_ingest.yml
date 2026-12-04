@@ -1,0 +1,39 @@
+name: Daily Energy News Ingestion
+
+on:
+  schedule:
+    - cron: "0 5 * * *"  # Runs once daily at 05:00 UTC (07:00 EET)
+  workflow_dispatch:      # Allows manual trigger from GitHub UI
+
+permissions:
+  contents: write
+
+jobs:
+  ingest-and-commit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5    # Hard timeout guard against stuck jobs
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run ingestion pipeline
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FINGRID_API_KEY: ${{ secrets.FINGRID_API_KEY }}
+        run: python src/pipeline.py
+
+      - name: Commit updated JSON cache
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/processed_news.json
+          git diff --staged --quiet || git commit -m "chore: update daily energy news digest"
+          git push
