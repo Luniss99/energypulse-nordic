@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-06T14:06:45.772899+00:00",
+  "generated_at_utc": "2026-12-07T16:33:41.271939+00:00",
   "fingrid_snapshot": {
     "error": "Fingrid fetch warning: HTTPError",
     "status": "degraded"
